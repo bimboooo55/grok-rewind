@@ -400,10 +400,7 @@ fn hooks_grok_and_claude_and_install() {
     .to_string();
     let r_read = run_hook(None, None, Cursor::new(readonly_payload));
     assert_eq!(r_read.action, "skipped_readonly_tool");
-    assert_eq!(
-        r_read.stdout_json.as_deref(),
-        Some(r#"{"decision":"allow"}"#)
-    );
+    assert!(r_read.stdout_json.is_none());
 
     write_file(root, "main.rs", b"fn main() { let x = 1; }\n");
     let pre_tool_payload = json!({
@@ -417,7 +414,7 @@ fn hooks_grok_and_claude_and_install() {
     .to_string();
     let r2 = run_hook(None, None, Cursor::new(pre_tool_payload));
     assert_eq!(r2.action, "snapshot_created");
-    assert_eq!(r2.stdout_json.as_deref(), Some(r#"{"decision":"allow"}"#));
+    assert!(r2.stdout_json.is_none());
 
     let subagent_payload = json!({
         "hookEventName": "user_prompt_submit",
@@ -637,10 +634,7 @@ fn compiled_binary_cli_hook_and_mcp() {
         .unwrap();
     let hook_out = hook_child.wait_with_output().unwrap();
     assert!(hook_out.status.success());
-    assert_eq!(
-        String::from_utf8_lossy(&hook_out.stdout).trim(),
-        r#"{"decision":"allow"}"#
-    );
+    assert!(String::from_utf8_lossy(&hook_out.stdout).trim().is_empty());
 
     let mut mcp_child = Command::new(bin)
         .args(["--root", root.to_str().unwrap(), "mcp"])
@@ -796,7 +790,7 @@ fn invalid_hook_json_fails_open_without_snapshotting() {
 
     let r1 = run_hook(Some("PreToolUse"), Some(root), Cursor::new("{broken json"));
     assert_eq!(r1.action, "invalid_json_fail_open");
-    assert_eq!(r1.stdout_json.as_deref(), Some(r#"{"decision":"allow"}"#));
+    assert!(r1.stdout_json.is_none());
     assert!(!root.join(".grok-rewind").exists());
 
     let r2 = run_hook(Some("Stop"), Some(root), Cursor::new("[1, 2, 3]"));
@@ -900,10 +894,7 @@ fn concurrent_hooks_handle_lock_contention() {
             "{}",
             String::from_utf8_lossy(&out.stderr)
         );
-        assert_eq!(
-            String::from_utf8_lossy(&out.stdout).trim(),
-            r#"{"decision":"allow"}"#
-        );
+        assert!(String::from_utf8_lossy(&out.stdout).trim().is_empty());
     }
 
     let store = Store::open_at(root.to_path_buf(), root.join(".grok-rewind")).unwrap();
@@ -1184,4 +1175,39 @@ fn mcp_all_tools_and_output_cap() {
     assert!(diff_text.len() <= 16_384);
     assert!(diff_text.ends_with("... [truncated]"));
     assert_eq!(lines2[1]["result"]["isError"], false);
+}
+
+#[test]
+fn hook_falls_back_to_workspace_env_vars() {
+    let bin = env!("CARGO_BIN_EXE_grok-rewind");
+    let workspace = TempDir::new().unwrap();
+    let other_cwd = TempDir::new().unwrap();
+    write_file(workspace.path(), "app.rs", b"fn main() {}\n");
+
+    let mut child = Command::new(bin)
+        .args(["hook", "--event", "PreToolUse"])
+        .current_dir(other_cwd.path())
+        .env("GROK_WORKSPACE_ROOT", workspace.path())
+        .env_remove("CLAUDE_PROJECT_DIR")
+        .env_remove("GROK_REWIND_DIR")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .as_mut()
+        .unwrap()
+        .write_all(br#"{"toolName":"Edit","toolInput":{"file_path":"app.rs"}}"#)
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(String::from_utf8_lossy(&out.stdout).trim().is_empty());
+    assert!(workspace.path().join(".grok-rewind/index.jsonl").is_file());
+    assert!(!other_cwd.path().join(".grok-rewind").exists());
 }

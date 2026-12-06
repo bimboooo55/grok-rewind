@@ -92,16 +92,11 @@ pub fn run_hook<R: Read>(
         Err(e) => {
             eprintln!("grok-rewind hook: {}", e);
             let norm_event = normalize_event(event_override.unwrap_or_default());
-            let allow_out = if norm_event == "pre_tool_use" {
-                Some(r#"{"decision":"allow"}"#.to_string())
-            } else {
-                None
-            };
             return HookRunResult {
                 event: norm_event,
                 action: "invalid_json_fail_open".to_string(),
                 snapshot_id: None,
-                stdout_json: allow_out,
+                stdout_json: None,
             };
         }
     };
@@ -112,11 +107,6 @@ pub fn run_hook<R: Read>(
         .unwrap_or_default();
     let norm_event = normalize_event(&raw_event);
     let is_pre_tool = norm_event == "pre_tool_use";
-    let allow_out = if is_pre_tool {
-        Some(r#"{"decision":"allow"}"#.to_string())
-    } else {
-        None
-    };
 
     if input
         .subagent_type
@@ -127,7 +117,7 @@ pub fn run_hook<R: Read>(
             event: norm_event,
             action: "skipped_subagent".to_string(),
             snapshot_id: None,
-            stdout_json: allow_out,
+            stdout_json: None,
         };
     }
 
@@ -136,7 +126,7 @@ pub fn run_hook<R: Read>(
             event: norm_event,
             action: "skipped_stop_continuation".to_string(),
             snapshot_id: None,
-            stdout_json: allow_out,
+            stdout_json: None,
         };
     }
 
@@ -147,7 +137,7 @@ pub fn run_hook<R: Read>(
                     event: norm_event,
                     action: "skipped_readonly_tool".to_string(),
                     snapshot_id: None,
-                    stdout_json: allow_out,
+                    stdout_json: None,
                 };
             }
         }
@@ -157,6 +147,8 @@ pub fn run_hook<R: Read>(
         .map(Path::to_path_buf)
         .or_else(|| input.workspace_root.as_deref().map(PathBuf::from))
         .or_else(|| input.cwd.as_deref().map(PathBuf::from))
+        .or_else(|| env_dir("GROK_WORKSPACE_ROOT"))
+        .or_else(|| env_dir("CLAUDE_PROJECT_DIR"))
         .or_else(|| std::env::current_dir().ok());
 
     let Some(start_dir) = start_dir else {
@@ -164,7 +156,7 @@ pub fn run_hook<R: Read>(
             event: norm_event,
             action: "no_workspace".to_string(),
             snapshot_id: None,
-            stdout_json: allow_out,
+            stdout_json: None,
         };
     };
 
@@ -176,7 +168,7 @@ pub fn run_hook<R: Read>(
                 event: norm_event,
                 action: "error_fail_open".to_string(),
                 snapshot_id: None,
-                stdout_json: allow_out,
+                stdout_json: None,
             };
         }
     };
@@ -189,7 +181,7 @@ pub fn run_hook<R: Read>(
                 event: norm_event,
                 action: "error_fail_open".to_string(),
                 snapshot_id: None,
-                stdout_json: allow_out,
+                stdout_json: None,
             };
         }
     };
@@ -215,7 +207,7 @@ pub fn run_hook<R: Read>(
                 "unchanged_dedup".to_string()
             },
             snapshot_id: Some(outcome.meta.id),
-            stdout_json: allow_out,
+            stdout_json: None,
         },
         Err(e) => {
             eprintln!("grok-rewind hook: {}", e);
@@ -223,7 +215,7 @@ pub fn run_hook<R: Read>(
                 event: norm_event,
                 action: "error_fail_open".to_string(),
                 snapshot_id: None,
-                stdout_json: allow_out,
+                stdout_json: None,
             }
         }
     }
@@ -529,6 +521,15 @@ fn extract_safe_filename(tool_input: Option<&Value>) -> Option<String> {
         }
     }
     None
+}
+
+fn env_dir(name: &str) -> Option<PathBuf> {
+    let val = std::env::var(name).ok()?;
+    let trimmed = val.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    Some(PathBuf::from(trimmed))
 }
 
 fn resolve_grok_home() -> Result<PathBuf> {

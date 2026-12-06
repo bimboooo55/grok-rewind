@@ -252,6 +252,11 @@ fn tool_definitions() -> Value {
         {
             "name": "snapshot",
             "description": "Save a point-in-time checkpoint of workspace files.",
+            "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "openWorldHint": false
+            },
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -265,6 +270,12 @@ fn tool_definitions() -> Value {
         {
             "name": "list",
             "description": "List saved file checkpoints newest first.",
+            "annotations": {
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            },
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -277,6 +288,12 @@ fn tool_definitions() -> Value {
         {
             "name": "diff",
             "description": "Show file changes between a snapshot and workspace or between two snapshots.",
+            "annotations": {
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            },
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -291,6 +308,11 @@ fn tool_definitions() -> Value {
         {
             "name": "restore",
             "description": "Restore workspace files to a saved snapshot (automatically saves a pre-restore backup first).",
+            "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "openWorldHint": false
+            },
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -306,6 +328,12 @@ fn tool_definitions() -> Value {
         {
             "name": "status",
             "description": "Show checkpoint count, deduplicated blob count, and disk usage.",
+            "annotations": {
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true,
+                "openWorldHint": false
+            },
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -316,6 +344,11 @@ fn tool_definitions() -> Value {
         {
             "name": "gc",
             "description": "Prune old checkpoints and unreferenced compressed blobs.",
+            "annotations": {
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "openWorldHint": false
+            },
             "inputSchema": {
                 "type": "object",
                 "properties": {
