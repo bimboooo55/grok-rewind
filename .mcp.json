@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "grok-rewind": {
+      "command": "grok-rewind",
+      "args": ["mcp"]
+    }
+  }
+}

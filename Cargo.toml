@@ -1,0 +1,32 @@
+[package]
+name = "grok-rewind"
+version = "0.1.0"
+edition = "2021"
+description = "file-level rewind and checkpoint undo for grok-build, claude code, codex, and other coding agents"
+license = "MIT"
+repository = "https://github.com/bimboooo55/grok-rewind"
+keywords = ["grok-build", "coding-agent", "mcp", "rewind", "checkpoint"]
+categories = ["command-line-utilities", "development-tools"]
+readme = "README.md"
+
+[[bin]]
+name = "grok-rewind"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0"
+blake3 = "1.8"
+ignore = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+similar = "2.7"
+zstd = "0.13"
+
+[dev-dependencies]
+tempfile = "3.19"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

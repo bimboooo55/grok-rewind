@@ -1,0 +1,38 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grok-rewind hook --event UserPromptSubmit",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|search_replace|write_file|run_terminal_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grok-rewind hook --event PreToolUse",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grok-rewind hook --event Stop",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

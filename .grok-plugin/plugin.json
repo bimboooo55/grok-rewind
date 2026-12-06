@@ -1,0 +1,10 @@
+{
+  "name": "grok-rewind",
+  "version": "0.1.0",
+  "description": "file-level rewind and checkpoint undo for grok-build",
+  "author": {
+    "name": "bimboooo55"
+  },
+  "repository": "https://github.com/bimboooo55/grok-rewind",
+  "license": "MIT"
+}
