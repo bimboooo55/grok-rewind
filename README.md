@@ -1,10 +1,10 @@
 # grok-rewind
 
-file-level rewind and checkpoint undo for grok-build, claude code, codex, and other coding agents.
+undo file edits made by coding agents without touching git history.
 
-grok-build's built-in `/rewind` rolls back chat history, not files on disk. `grok-rewind` snapshots tracked and untracked files before agent edits into a local blake3 + zstd content-addressed store without touching git history, and saves an automatic pre-restore backup before every restore.
+grok-build's built-in `/rewind` rolls back chat messages, not files on disk. `grok-rewind` saves a local snapshot of tracked and untracked files before an agent edits them (stored with blake3 + zstd) so you can diff or restore any step. before every restore, it also saves a backup of your current files.
 
-## build
+## install
 
 ```sh
 cargo install --path .
@@ -18,7 +18,7 @@ grok-build plugin:
 grok plugin install bimboooo55/grok-rewind --trust
 ```
 
-or install hooks directly into a project:
+or add hooks to a project:
 
 ```sh
 grok-rewind install grok
@@ -33,7 +33,7 @@ command = "grok-rewind"
 args = ["mcp"]
 ```
 
-## usage
+## commands
 
 ```sh
 grok-rewind snap -m "before refactor"
@@ -47,11 +47,11 @@ grok-rewind gc --keep 30
 grok-rewind sessions
 ```
 
-selectors accept snapshot id, prefix, sequence number, `latest`, `~N`, or `prompt:<id>`. pass `--json` for machine output or `--root DIR` to target another repo.
+selectors accept snapshot id, prefix, number, `latest`, `~N`, or `prompt:<id>`. pass `--json` for json output or `--root DIR` to target another repo.
 
 ## storage
 
-snapshots live in `.grok-rewind/` (auto-added to `.git/info/exclude`), or set `GROK_REWIND_DIR` to store them outside the repo.
+snapshots live in `.grok-rewind/` (added to `.git/info/exclude`), or set `GROK_REWIND_DIR` to store them outside the repo.
 
 ## license
 
